@@ -59,7 +59,7 @@ async function prepareImageForPdf(src: string, maxDim = 900): Promise<ProcessedI
         ctx.drawImage(img, 0, 0, w, h);
 
         resolve({
-          dataUrl: canvas.toDataURL('image/jpeg', 0.8),
+          dataUrl: canvas.toDataURL('image/jpeg', 0.82),
           width: w,
           height: h,
         });
@@ -118,8 +118,8 @@ export async function generateQuotePdf(
 
   const pageWidth = 210;
   const pageHeight = 297;
-  const margin = 14;
-  const contentWidth = pageWidth - margin * 2;
+  const margin = 12;
+  const contentWidth = pageWidth - margin * 2; // 186mm
 
   const activePhotos = options?.photosList ?? quote.fotosAvarias ?? [];
   const [logoImg, ...processedPhotos] = await Promise.all([
@@ -127,64 +127,66 @@ export async function generateQuotePdf(
     ...activePhotos.map((foto) => prepareImageForPdf(foto.url, 950)),
   ]);
 
-  // CABEÇALHO OFICIAL
+  // =========================================================================
+  // CABEÇALHO OFICIAL (MAIS ALTO E LEGÍVEL)
+  // =========================================================================
   doc.setFillColor(15, 23, 42);
-  doc.rect(0, 0, pageWidth, 34, 'F');
+  doc.rect(0, 0, pageWidth, 40, 'F');
   doc.setFillColor(212, 175, 55);
-  doc.rect(0, 34, pageWidth, 1.2, 'F');
+  doc.rect(0, 40, pageWidth, 1.5, 'F');
 
   let leftTextX = margin;
 
   if (logoImg) {
-    const maxLogoH = 18;
-    const maxLogoW = 36;
+    const maxLogoH = 22;
+    const maxLogoW = 40;
     const ratio = Math.min(maxLogoW / logoImg.width, maxLogoH / logoImg.height);
     const drawW = logoImg.width * ratio;
     const drawH = logoImg.height * ratio;
-    doc.addImage(logoImg.dataUrl, 'JPEG', margin, 8 + (maxLogoH - drawH) / 2, drawW, drawH);
+    doc.addImage(logoImg.dataUrl, 'JPEG', margin, 9 + (maxLogoH - drawH) / 2, drawW, drawH);
     leftTextX = margin + drawW + 4;
   } else {
     doc.setFillColor(30, 41, 59);
     doc.setDrawColor(212, 175, 55);
-    doc.roundedRect(margin, 8, 16, 18, 2, 2, 'FD');
+    doc.roundedRect(margin, 9, 18, 22, 2, 2, 'FD');
     doc.setTextColor(250, 204, 21);
     doc.setFont('helvetica', 'bold');
-    doc.setFontSize(10);
-    doc.text('FAP', margin + 8, 18.5, { align: 'center' });
-    leftTextX = margin + 20;
+    doc.setFontSize(12);
+    doc.text('FAP', margin + 9, 22, { align: 'center' });
+    leftTextX = margin + 22;
   }
 
   doc.setTextColor(255, 255, 255);
   doc.setFont('helvetica', 'bold');
-  doc.setFontSize(13);
-  doc.text((workshop.nomeOficina || 'FLEET AUTO PRO').toUpperCase(), leftTextX, 14);
+  doc.setFontSize(15.5);
+  doc.text((workshop.nomeOficina || 'FLEET AUTO PRO').toUpperCase(), leftTextX, 15.5);
 
   doc.setTextColor(250, 204, 21);
-  doc.setFontSize(7.5);
-  doc.text('GESTÃO AUTOMOTIVA • FUNILARIA & PINTURA', leftTextX, 19);
+  doc.setFontSize(9);
+  doc.text('GESTÃO AUTOMOTIVA • FUNILARIA & PINTURA', leftTextX, 21.5);
 
   if (workshop.razaoSocial) {
-    doc.setTextColor(148, 163, 184);
+    doc.setTextColor(203, 213, 225);
     doc.setFont('helvetica', 'normal');
-    doc.setFontSize(7.5);
-    doc.text(workshop.razaoSocial, leftTextX, 24);
+    doc.setFontSize(8.5);
+    doc.text(workshop.razaoSocial, leftTextX, 27.5);
   }
 
   const rightX = pageWidth - margin;
-  doc.setTextColor(226, 232, 240);
+  doc.setTextColor(241, 245, 249);
   doc.setFont('helvetica', 'normal');
-  doc.setFontSize(7.5);
-  let rightY = 11.5;
+  doc.setFontSize(9);
+  let rightY = 12.5;
 
   if (workshop.cnpj) {
     doc.text(`CNPJ: ${workshop.cnpj}`, rightX, rightY, { align: 'right' });
-    rightY += 4.5;
+    rightY += 5.2;
   }
   const enderecoCompleto = [workshop.endereco, workshop.cidadeUf].filter(Boolean).join(' - ');
   if (enderecoCompleto) {
-    const endLines = doc.splitTextToSize(enderecoCompleto, 75);
+    const endLines = doc.splitTextToSize(enderecoCompleto, 80);
     doc.text(endLines, rightX, rightY, { align: 'right' });
-    rightY += endLines.length * 4;
+    rightY += endLines.length * 4.8;
   }
   const contatos = [
     workshop.telefoneWhatsApp ? `WhatsApp: ${workshop.telefoneWhatsApp}` : '',
@@ -194,64 +196,72 @@ export async function generateQuotePdf(
     .join(' | ');
   if (contatos) {
     doc.setFont('helvetica', 'bold');
+    doc.setFontSize(9.5);
     doc.setTextColor(250, 204, 21);
-    doc.text(contatos, rightX, rightY, { align: 'right' });
+    doc.text(contatos, rightX, rightY + 0.5, { align: 'right' });
   }
 
-  // DADOS DO CLIENTE / VEÍCULO & ORÇAMENTO OFICIAL
-  const cursorY = 40;
-  const leftColW = 114;
-  const rightColW = 64;
+  // =========================================================================
+  // DADOS DO CLIENTE / VEÍCULO & ORÇAMENTO OFICIAL (FONTES 10PT - 13PT)
+  // =========================================================================
+  const cursorY = 46;
+  const leftColW = 116;
+  const rightColW = 66;
   const rightColX = margin + leftColW + 4;
 
+  // Box Cliente
   doc.setFillColor(248, 250, 252);
   doc.setDrawColor(203, 213, 225);
-  doc.roundedRect(margin, cursorY, leftColW, 18, 2, 2, 'FD');
+  doc.roundedRect(margin, cursorY, leftColW, 22, 2, 2, 'FD');
 
   doc.setFont('helvetica', 'bold');
-  doc.setFontSize(8);
+  doc.setFontSize(9.5);
   doc.setTextColor(15, 23, 42);
-  doc.text('DADOS DO CLIENTE', margin + 3, cursorY + 5);
+  doc.text('DADOS DO CLIENTE', margin + 3.5, cursorY + 6);
 
   doc.setFont('helvetica', 'normal');
-  doc.setFontSize(8.5);
-  doc.setTextColor(51, 65, 85);
-  doc.text(`Nome: ${quote.cliente.nome || 'Não informado'}`, margin + 3, cursorY + 10.5);
+  doc.setFontSize(10.5);
+  doc.setTextColor(30, 41, 59);
+  doc.text(`Nome: ${quote.cliente.nome || 'Não informado'}`, margin + 3.5, cursorY + 12.5);
   const telDoc = [
     `Tel/WhatsApp: ${quote.cliente.telefone || 'Não informado'}`,
     quote.cliente.documento ? `CPF/CNPJ: ${quote.cliente.documento}` : '',
   ]
     .filter(Boolean)
     .join('  •  ');
-  doc.text(telDoc, margin + 3, cursorY + 15.5);
+  doc.setFontSize(9.5);
+  doc.text(telDoc, margin + 3.5, cursorY + 18.5);
 
-  const vehY = cursorY + 20;
+  // Box Veículo
+  const vehY = cursorY + 24.5;
   doc.setFillColor(248, 250, 252);
   doc.setDrawColor(203, 213, 225);
-  doc.roundedRect(margin, vehY, leftColW, 16, 2, 2, 'FD');
+  doc.roundedRect(margin, vehY, leftColW, 20, 2, 2, 'FD');
 
   doc.setFont('helvetica', 'bold');
-  doc.setFontSize(8);
+  doc.setFontSize(9.5);
   doc.setTextColor(15, 23, 42);
-  doc.text('IDENTIFICAÇÃO DO VEÍCULO', margin + 3, vehY + 5);
+  doc.text('IDENTIFICAÇÃO DO VEÍCULO', margin + 3.5, vehY + 6);
 
   doc.setFont('helvetica', 'normal');
-  doc.setFontSize(8.5);
-  doc.setTextColor(51, 65, 85);
+  doc.setFontSize(10.5);
+  doc.setTextColor(30, 41, 59);
   const modeloCompleto = `${quote.veiculo.marca ? quote.veiculo.marca + ' ' : ''}${quote.veiculo.modelo || 'Veículo'}${
     quote.veiculo.ano ? ` (${quote.veiculo.ano})` : ''
   }`;
-  doc.text(`Veículo: ${modeloCompleto}`, margin + 3, vehY + 10.5);
+  doc.text(`Veículo: ${modeloCompleto}`, margin + 3.5, vehY + 12.2);
   doc.setFont('helvetica', 'bold');
-  doc.text(`Placa: ${quote.veiculo.placa || 'A DEFINIR'}`, margin + 3, vehY + 14.5);
+  doc.setFontSize(10);
+  doc.text(`Placa: ${quote.veiculo.placa || 'A DEFINIR'}`, margin + 3.5, vehY + 17.5);
   if (quote.veiculo.cor) {
     doc.setFont('helvetica', 'normal');
-    doc.text(`Cor: ${quote.veiculo.cor}`, margin + 55, vehY + 14.5);
+    doc.text(`Cor: ${quote.veiculo.cor}`, margin + 58, vehY + 17.5);
   }
 
+  // Box Número e Datas do Orçamento (Direita - altura total 44.5mm)
   doc.setFillColor(241, 245, 249);
   doc.setDrawColor(148, 163, 184);
-  doc.roundedRect(rightColX, cursorY, rightColW, 36, 2, 2, 'FD');
+  doc.roundedRect(rightColX, cursorY, rightColW, 44.5, 2, 2, 'FD');
 
   const tipoLabel =
     quote.tipoOrcamento === 'polimento_estetica'
@@ -261,26 +271,28 @@ export async function generateQuotePdf(
       : 'FUNILARIA E PINTURA';
 
   doc.setFont('helvetica', 'bold');
-  doc.setFontSize(7.5);
-  doc.setTextColor(100, 116, 139);
-  doc.text(tipoLabel, rightColX + rightColW / 2, cursorY + 6, { align: 'center' });
+  doc.setFontSize(8.5);
+  doc.setTextColor(71, 85, 105);
+  doc.text(tipoLabel, rightColX + rightColW / 2, cursorY + 7, { align: 'center' });
 
-  doc.setFontSize(11);
+  doc.setFontSize(13.5);
   doc.setTextColor(15, 23, 42);
-  doc.text(quote.numero, rightColX + rightColW / 2, cursorY + 12.5, { align: 'center' });
+  doc.text(quote.numero, rightColX + rightColW / 2, cursorY + 15, { align: 'center' });
 
   doc.setDrawColor(203, 213, 225);
-  doc.line(rightColX + 4, cursorY + 15.5, rightColX + rightColW - 4, cursorY + 15.5);
+  doc.line(rightColX + 4, cursorY + 18.5, rightColX + rightColW - 4, cursorY + 18.5);
 
-  doc.setFontSize(8);
-  doc.setTextColor(51, 65, 85);
+  doc.setFontSize(9.5);
+  doc.setTextColor(30, 41, 59);
   doc.setFont('helvetica', 'normal');
-  doc.text(`Emissão: ${new Date(quote.dataCriacao).toLocaleDateString('pt-BR')}`, rightColX + 4, cursorY + 21);
-  doc.text(`Validade: ${new Date(quote.dataValidade).toLocaleDateString('pt-BR')}`, rightColX + 4, cursorY + 26.5);
+  doc.text(`Emissão: ${new Date(quote.dataCriacao).toLocaleDateString('pt-BR')}`, rightColX + 4.5, cursorY + 25.5);
+  doc.text(`Validade: ${new Date(quote.dataValidade).toLocaleDateString('pt-BR')}`, rightColX + 4.5, cursorY + 32.5);
   doc.setFont('helvetica', 'bold');
-  doc.text(`Prazo: ${quote.prazoExecucaoDias} dias úteis`, rightColX + 4, cursorY + 32);
+  doc.text(`Prazo: ${quote.prazoExecucaoDias} dias úteis`, rightColX + 4.5, cursorY + 39.5);
 
-  // TABELA DE SERVIÇOS
+  // =========================================================================
+  // TABELA DE SERVIÇOS (FONTE 10.5PT PARA LEITURA FÁCIL NO CELULAR)
+  // =========================================================================
   const itensExibidos = getItensComMargemEmbutida(quote);
   const totalServicosExibido = itensExibidos.reduce((acc, it) => acc + (it.valorTotalItem || 0), 0);
   const valorTotalFinal = Math.max(0, Math.round((totalServicosExibido - (quote.desconto || 0)) * 100) / 100);
@@ -301,168 +313,181 @@ export async function generateQuotePdf(
   });
 
   autoTable(doc, {
-    startY: vehY + 20,
+    startY: vehY + 24,
     margin: { left: margin, right: margin },
     head: [['#', 'PEÇA / SERVIÇO / DESCRIÇÃO', 'DISCRIMINAÇÃO', 'PREÇO (R$)']],
     body: tableBody,
     theme: 'grid',
     styles: {
       font: 'helvetica',
-      fontSize: 8.5,
-      cellPadding: 2.5,
+      fontSize: 10.5,
+      cellPadding: 3.5,
       textColor: [15, 23, 42],
       lineColor: [203, 213, 225],
-      lineWidth: 0.2,
+      lineWidth: 0.25,
       valign: 'middle',
     },
     headStyles: {
       fillColor: [15, 23, 42],
       textColor: [255, 255, 255],
       fontStyle: 'bold',
-      fontSize: 8,
+      fontSize: 9.5,
     },
     alternateRowStyles: {
       fillColor: [248, 250, 252],
     },
     columnStyles: {
-      0: { halign: 'center', cellWidth: 10 },
-      1: { halign: 'left', cellWidth: 102 },
-      2: { halign: 'center', cellWidth: 38, fontStyle: 'bold', textColor: [30, 64, 175] },
-      3: { halign: 'right', cellWidth: 32, fontStyle: 'bold' },
+      0: { halign: 'center', cellWidth: 11 },
+      1: { halign: 'left', cellWidth: 101 },
+      2: { halign: 'center', cellWidth: 40, fontStyle: 'bold', textColor: [30, 64, 175], fontSize: 9.5 },
+      3: { halign: 'right', cellWidth: 34, fontStyle: 'bold', fontSize: 10.5 },
     },
   });
 
-  // BLOCO FINANCEIRO, GARANTIA E ASSINATURAS
-  let finalY = (doc as any).lastAutoTable?.finalY ? (doc as any).lastAutoTable.finalY + 6 : 160;
+  // =========================================================================
+  // BLOCO FINANCEIRO, GARANTIA E ASSINATURAS (FONTES GRANDES E CLARAS)
+  // =========================================================================
+  let finalY = (doc as any).lastAutoTable?.finalY ? (doc as any).lastAutoTable.finalY + 7 : 165;
 
-  if (finalY + 88 > pageHeight - margin) {
+  if (finalY + 100 > pageHeight - margin) {
     doc.addPage();
     finalY = margin + 4;
   }
 
-  const pixBoxW = 106;
-  const totalBoxW = 72;
+  const pixBoxW = 108;
+  const totalBoxW = 74;
   const totalBoxX = margin + pixBoxW + 4;
-  const boxHeight = 42;
+  const boxHeight = 50;
 
+  // Caixa Esquerda: Sinal 50% Pix
   doc.setFillColor(15, 23, 42);
   doc.setDrawColor(30, 41, 59);
   doc.roundedRect(margin, finalY, pixBoxW, boxHeight, 2, 2, 'FD');
 
   doc.setFont('helvetica', 'bold');
-  doc.setFontSize(8);
+  doc.setFontSize(9.5);
   doc.setTextColor(250, 204, 21);
-  doc.text('CONDIÇÃO DE ENTRADA: SINAL DE 50% NO PIX', margin + 3.5, finalY + 5.5);
+  doc.text('CONDIÇÃO DE ENTRADA: SINAL DE 50% NO PIX', margin + 4, finalY + 6.5);
 
+  // Sub-box Sinal 50%
   doc.setFillColor(6, 78, 59);
-  doc.roundedRect(margin + 3.5, finalY + 8, 48, 13, 1.5, 1.5, 'F');
-  doc.setFontSize(6.8);
+  doc.roundedRect(margin + 4, finalY + 9.5, 48.5, 16, 1.5, 1.5, 'F');
+  doc.setFontSize(8);
   doc.setTextColor(167, 243, 208);
-  doc.text('SINAL ENTRADA (50%):', margin + 5.5, finalY + 12.5);
-  doc.setFontSize(9.5);
+  doc.text('SINAL ENTRADA (50%):', margin + 6, finalY + 15);
+  doc.setFontSize(12);
   doc.setTextColor(255, 255, 255);
-  doc.text(formatCurrencyBRL(sinal50Final), margin + 5.5, finalY + 18.5);
+  doc.text(formatCurrencyBRL(sinal50Final), margin + 6, finalY + 22.5);
 
+  // Sub-box Saldo 50%
   doc.setFillColor(30, 41, 59);
-  doc.roundedRect(margin + 54.5, finalY + 8, 48, 13, 1.5, 1.5, 'F');
-  doc.setFontSize(6.8);
+  doc.roundedRect(margin + 55.5, finalY + 9.5, 48.5, 16, 1.5, 1.5, 'F');
+  doc.setFontSize(8);
   doc.setTextColor(148, 163, 184);
-  doc.text('SALDO ENTREGA (50%):', margin + 56.5, finalY + 12.5);
-  doc.setFontSize(9.5);
+  doc.text('SALDO ENTREGA (50%):', margin + 57.5, finalY + 15);
+  doc.setFontSize(12);
   doc.setTextColor(248, 250, 252);
-  doc.text(formatCurrencyBRL(restante50Final), margin + 56.5, finalY + 18.5);
+  doc.text(formatCurrencyBRL(restante50Final), margin + 57.5, finalY + 22.5);
 
-  doc.setFontSize(7.8);
+  // Chave Pix e Favorecido
+  doc.setFontSize(9.5);
   doc.setTextColor(203, 213, 225);
   doc.setFont('helvetica', 'normal');
-  doc.text(`Chave Pix (${workshop.tipoChavePix}):`, margin + 3.5, finalY + 26.5);
+  doc.text(`Chave Pix (${workshop.tipoChavePix}):`, margin + 4, finalY + 32);
   doc.setFont('helvetica', 'bold');
+  doc.setFontSize(10);
   doc.setTextColor(250, 204, 21);
-  doc.text(workshop.chavePix || 'Não cadastrada', margin + pixBoxW - 3.5, finalY + 26.5, { align: 'right' });
+  doc.text(workshop.chavePix || 'Não cadastrada', margin + pixBoxW - 4, finalY + 32, { align: 'right' });
 
   doc.setFont('helvetica', 'normal');
+  doc.setFontSize(9.5);
   doc.setTextColor(203, 213, 225);
-  doc.text('Favorecido / Titular:', margin + 3.5, finalY + 32);
+  doc.text('Favorecido / Titular:', margin + 4, finalY + 38.5);
   doc.setFont('helvetica', 'bold');
   doc.setTextColor(255, 255, 255);
-  doc.text(workshop.titularPix || workshop.nomeOficina, margin + pixBoxW - 3.5, finalY + 32, { align: 'right' });
+  doc.text(workshop.titularPix || workshop.nomeOficina, margin + pixBoxW - 4, finalY + 38.5, { align: 'right' });
 
   doc.setFont('helvetica', 'normal');
-  doc.setFontSize(6.5);
+  doc.setFontSize(7.8);
   doc.setTextColor(148, 163, 184);
-  doc.text('* Execução iniciada mediante confirmação do sinal de 50%.', margin + 3.5, finalY + 38.5);
+  doc.text('* Execução iniciada mediante confirmação do sinal de 50%.', margin + 4, finalY + 46);
 
+  // Caixa Direita: Resumo de Valores
   doc.setFillColor(248, 250, 252);
   doc.setDrawColor(203, 213, 225);
   doc.roundedRect(totalBoxX, finalY, totalBoxW, boxHeight, 2, 2, 'FD');
 
   doc.setFont('helvetica', 'normal');
-  doc.setFontSize(8);
+  doc.setFontSize(9.5);
   doc.setTextColor(71, 85, 105);
-  doc.text('Total Serviços & MDO:', totalBoxX + 3.5, finalY + 7);
+  doc.text('Total Serviços:', totalBoxX + 4, finalY + 8);
   doc.setFont('helvetica', 'bold');
   doc.setTextColor(15, 23, 42);
-  doc.text(formatCurrencyBRL(totalServicosExibido), totalBoxX + totalBoxW - 3.5, finalY + 7, { align: 'right' });
+  doc.text(formatCurrencyBRL(totalServicosExibido), totalBoxX + totalBoxW - 4, finalY + 8, { align: 'right' });
 
   if (quote.desconto > 0) {
     doc.setFont('helvetica', 'bold');
     doc.setTextColor(5, 150, 105);
-    doc.text('Desconto:', totalBoxX + 3.5, finalY + 13);
-    doc.text(`-${formatCurrencyBRL(quote.desconto)}`, totalBoxX + totalBoxW - 3.5, finalY + 13, { align: 'right' });
+    doc.text('Desconto:', totalBoxX + 4, finalY + 14.5);
+    doc.text(`-${formatCurrencyBRL(quote.desconto)}`, totalBoxX + totalBoxW - 4, finalY + 14.5, { align: 'right' });
   }
 
   doc.setDrawColor(15, 23, 42);
-  doc.setLineWidth(0.5);
-  doc.line(totalBoxX + 3.5, finalY + 17, totalBoxX + totalBoxW - 3.5, finalY + 17);
+  doc.setLineWidth(0.6);
+  doc.line(totalBoxX + 4, finalY + 19, totalBoxX + totalBoxW - 4, finalY + 19);
 
   doc.setFont('helvetica', 'bold');
-  doc.setFontSize(8.5);
+  doc.setFontSize(10);
   doc.setTextColor(15, 23, 42);
-  doc.text('VALOR TOTAL:', totalBoxX + 3.5, finalY + 23.5);
-  doc.setFontSize(11);
-  doc.text(formatCurrencyBRL(valorTotalFinal), totalBoxX + totalBoxW - 3.5, finalY + 23.5, { align: 'right' });
+  doc.text('VALOR TOTAL:', totalBoxX + 4, finalY + 26.5);
+  doc.setFontSize(13.5);
+  doc.text(formatCurrencyBRL(valorTotalFinal), totalBoxX + totalBoxW - 4, finalY + 26.5, { align: 'right' });
 
   doc.setFont('helvetica', 'normal');
-  doc.setFontSize(7.2);
-  doc.setTextColor(71, 85, 105);
-  const garantiaResumo = doc.splitTextToSize(`Garantia: ${workshop.textoGarantia || '12 meses'}`, totalBoxW - 7);
-  doc.text(garantiaResumo.slice(0, 3), totalBoxX + 3.5, finalY + 29.5);
+  doc.setFontSize(8.5);
+  doc.setTextColor(51, 65, 85);
+  const garantiaResumo = doc.splitTextToSize(`Garantia: ${workshop.textoGarantia || '12 meses'}`, totalBoxW - 8);
+  doc.text(garantiaResumo.slice(0, 3), totalBoxX + 4, finalY + 34);
 
-  let signY = finalY + boxHeight + 5;
+  // Observações Gerais e Assinaturas
+  let signY = finalY + boxHeight + 6;
   if (quote.observacoesGerais) {
     doc.setFont('helvetica', 'bold');
-    doc.setFontSize(7.5);
+    doc.setFontSize(9.5);
     doc.setTextColor(30, 41, 59);
     doc.text('Observações Gerais e Termos:', margin, signY);
     doc.setFont('helvetica', 'normal');
-    doc.setTextColor(71, 85, 105);
+    doc.setFontSize(9);
+    doc.setTextColor(51, 65, 85);
     const obsLines = doc.splitTextToSize(quote.observacoesGerais, contentWidth);
-    doc.text(obsLines.slice(0, 3), margin, signY + 4);
-    signY += obsLines.slice(0, 3).length * 3.5 + 6;
+    doc.text(obsLines.slice(0, 3), margin, signY + 5);
+    signY += obsLines.slice(0, 3).length * 4.5 + 7;
   } else {
-    signY += 6;
+    signY += 7;
   }
 
-  const lineW = 78;
-  const lineY = signY + 10;
+  const lineW = 80;
+  const lineY = signY + 12;
   doc.setDrawColor(148, 163, 184);
-  doc.setLineWidth(0.3);
+  doc.setLineWidth(0.35);
   doc.line(margin, lineY, margin + lineW, lineY);
   doc.line(pageWidth - margin - lineW, lineY, pageWidth - margin, lineY);
 
   doc.setFont('helvetica', 'bold');
-  doc.setFontSize(8);
+  doc.setFontSize(9.5);
   doc.setTextColor(15, 23, 42);
-  doc.text(workshop.nomeOficina || 'FLEET AUTO PRO', margin + lineW / 2, lineY + 4, { align: 'center' });
-  doc.text(quote.cliente.nome || 'Cliente', pageWidth - margin - lineW / 2, lineY + 4, { align: 'center' });
+  doc.text(workshop.nomeOficina || 'FLEET AUTO PRO', margin + lineW / 2, lineY + 5, { align: 'center' });
+  doc.text(quote.cliente.nome || 'Cliente', pageWidth - margin - lineW / 2, lineY + 5, { align: 'center' });
 
   doc.setFont('helvetica', 'normal');
-  doc.setFontSize(7);
+  doc.setFontSize(8.5);
   doc.setTextColor(100, 116, 139);
-  doc.text('Responsável Técnico / Funilaria & Pintura', margin + lineW / 2, lineY + 8, { align: 'center' });
-  doc.text('Aceite do Cliente e Aprovação do Orçamento', pageWidth - margin - lineW / 2, lineY + 8, { align: 'center' });
+  doc.text('Responsável Técnico / Funilaria & Pintura', margin + lineW / 2, lineY + 10, { align: 'center' });
+  doc.text('Aceite do Cliente e Aprovação do Orçamento', pageWidth - margin - lineW / 2, lineY + 10, { align: 'center' });
 
-  // LAUDO FOTOGRÁFICO DE VISTORIA
+  // =========================================================================
+  // LAUDO FOTOGRÁFICO DE VISTORIA (LEGENDAS MAIORES E MAIS NÍTIDAS)
+  // =========================================================================
   if (activePhotos.length > 0) {
     const layout = options?.photoLayout || '4_per_page';
     const fitMode = options?.photoFit || 'contain';
@@ -473,30 +498,31 @@ export async function generateQuotePdf(
       doc.addPage();
 
       doc.setFillColor(15, 23, 42);
-      doc.rect(0, 0, pageWidth, 22, 'F');
+      doc.rect(0, 0, pageWidth, 25, 'F');
       doc.setFillColor(212, 175, 55);
-      doc.rect(0, 22, pageWidth, 1, 'F');
+      doc.rect(0, 25, pageWidth, 1.2, 'F');
+
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(11.5);
+      doc.setTextColor(250, 204, 21);
+      doc.text('FLEET AUTO PRO', margin, 10.5);
+
+      doc.setTextColor(255, 255, 255);
+      doc.text('• LAUDO FOTOGRÁFICO DE REGISTRO DE AVARIAS', margin + 39, 10.5);
+
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(9.5);
+      doc.setTextColor(226, 232, 240);
+      doc.text(
+        `Orçamento: ${quote.numero}  •  Veículo: ${modeloCompleto} (${quote.veiculo.placa || 'A DEFINIR'})`,
+        margin,
+        19
+      );
 
       doc.setFont('helvetica', 'bold');
       doc.setFontSize(10);
       doc.setTextColor(250, 204, 21);
-      doc.text('FLEET AUTO PRO', margin, 9);
-
-      doc.setTextColor(255, 255, 255);
-      doc.text('• LAUDO FOTOGRÁFICO DE REGISTRO DE AVARIAS', margin + 34, 9);
-
-      doc.setFont('helvetica', 'normal');
-      doc.setFontSize(8);
-      doc.setTextColor(203, 213, 225);
-      doc.text(
-        `Orçamento: ${quote.numero}  •  Veículo: ${modeloCompleto} (${quote.veiculo.placa || 'A DEFINIR'})`,
-        margin,
-        16.5
-      );
-
-      doc.setFont('helvetica', 'bold');
-      doc.setTextColor(250, 204, 21);
-      doc.text(`Anexo ${p + 1} de ${totalPhotoPages}`, pageWidth - margin, 13, { align: 'right' });
+      doc.text(`Anexo ${p + 1} de ${totalPhotoPages}`, pageWidth - margin, 15, { align: 'right' });
 
       const startIdx = p * perPage;
       const pageItems = activePhotos.slice(startIdx, startIdx + perPage);
@@ -506,16 +532,16 @@ export async function generateQuotePdf(
       const gapX = 6;
       const gapY = 6;
       const cardW = (contentWidth - gapX) / cols;
-      const availH = pageHeight - 28 - 14;
+      const availH = pageHeight - 31 - 15;
       const cardH = (availH - gapY * (rows - 1)) / rows;
-      const imgAreaH = cardH - 15;
+      const imgAreaH = cardH - 18;
 
       pageItems.forEach((foto, idx) => {
         const globalIndex = startIdx + idx;
         const col = idx % cols;
         const row = Math.floor(idx / cols);
         const cardX = margin + col * (cardW + gapX);
-        const cardY = 27 + row * (cardH + gapY);
+        const cardY = 30 + row * (cardH + gapY);
 
         doc.setFillColor(255, 255, 255);
         doc.setDrawColor(203, 213, 225);
@@ -541,36 +567,36 @@ export async function generateQuotePdf(
           }
         } else {
           doc.setTextColor(148, 163, 184);
-          doc.setFontSize(8);
+          doc.setFontSize(9.5);
           doc.text('Imagem indisponível', cardX + cardW / 2, cardY + imgAreaH / 2, { align: 'center' });
         }
 
         doc.setFillColor(15, 23, 42);
-        doc.roundedRect(cardX + 2.5, cardY + 2.5, 18, 5.5, 1, 1, 'F');
+        doc.roundedRect(cardX + 3, cardY + 3, 21, 6.5, 1, 1, 'F');
         doc.setFont('helvetica', 'bold');
-        doc.setFontSize(7.5);
+        doc.setFontSize(9);
         doc.setTextColor(250, 204, 21);
-        doc.text(`Foto #${globalIndex + 1}`, cardX + 11.5, cardY + 6.3, { align: 'center' });
+        doc.text(`Foto #${globalIndex + 1}`, cardX + 13.5, cardY + 7.5, { align: 'center' });
 
-        const textY = cardY + imgAreaH + 5;
+        const textY = cardY + imgAreaH + 6;
         doc.setFont('helvetica', 'bold');
-        doc.setFontSize(8);
+        doc.setFontSize(9.5);
         doc.setTextColor(15, 23, 42);
         const tituloFoto = cleanPhotoDescription(foto.descricao, globalIndex);
-        doc.text(tituloFoto.slice(0, 48), cardX + 3, textY);
+        doc.text(tituloFoto.slice(0, 42), cardX + 3.5, textY);
 
         doc.setFont('helvetica', 'normal');
-        doc.setFontSize(7);
-        doc.setTextColor(100, 116, 139);
-        doc.text(`Registro: ${foto.dataHora || ''}`, cardX + 3, textY + 5.5);
+        doc.setFontSize(8.5);
+        doc.setTextColor(71, 85, 105);
+        doc.text(`Registro: ${foto.dataHora || ''}`, cardX + 3.5, textY + 6.5);
 
         doc.setFont('helvetica', 'bold');
         doc.setTextColor(29, 78, 216);
-        doc.text('FLEET AUTO PRO', cardX + cardW - 3, textY + 5.5, { align: 'right' });
+        doc.text('FLEET AUTO PRO', cardX + cardW - 3.5, textY + 6.5, { align: 'right' });
       });
 
       doc.setFont('helvetica', 'normal');
-      doc.setFontSize(7.5);
+      doc.setFontSize(8.5);
       doc.setTextColor(100, 116, 139);
       doc.text(
         `FLEET AUTO PRO • Laudo fotográfico emitido por ${workshop.nomeOficina || 'Fleet Auto Pro'}`,
