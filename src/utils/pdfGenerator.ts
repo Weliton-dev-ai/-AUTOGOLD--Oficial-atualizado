@@ -345,21 +345,21 @@ export async function generateQuotePdf(
   });
 
   // =========================================================================
-  // BLOCO FINANCEIRO, GARANTIA E ASSINATURAS (FONTES GRANDES E CLARAS)
+  // BLOCO FINANCEIRO, GARANTIA E ASSINATURAS (SEM CONDIÇÃO DE 50%)
   // =========================================================================
   let finalY = (doc as any).lastAutoTable?.finalY ? (doc as any).lastAutoTable.finalY + 7 : 165;
 
-  if (finalY + 100 > pageHeight - margin) {
+  if (finalY + 95 > pageHeight - margin) {
     doc.addPage();
     finalY = margin + 4;
   }
 
-  const pixBoxW = 108;
-  const totalBoxW = 74;
+  const pixBoxW = 104;
+  const totalBoxW = 78;
   const totalBoxX = margin + pixBoxW + 4;
-  const boxHeight = 50;
+  const boxHeight = 44;
 
-  // Caixa Esquerda: Sinal 50% Pix
+  // Caixa Esquerda: Dados para Pagamento via Pix (Sem divisão de 50%)
   doc.setFillColor(15, 23, 42);
   doc.setDrawColor(30, 41, 59);
   doc.roundedRect(margin, finalY, pixBoxW, boxHeight, 2, 2, 'FD');
@@ -367,52 +367,37 @@ export async function generateQuotePdf(
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(9.5);
   doc.setTextColor(250, 204, 21);
-  doc.text('CONDIÇÃO DE ENTRADA: SINAL DE 50% NO PIX', margin + 4, finalY + 6.5);
+  doc.text('DADOS PARA PAGAMENTO VIA PIX', margin + 4, finalY + 7);
 
-  // Sub-box Sinal 50%
-  doc.setFillColor(6, 78, 59);
-  doc.roundedRect(margin + 4, finalY + 9.5, 48.5, 16, 1.5, 1.5, 'F');
-  doc.setFontSize(8);
-  doc.setTextColor(167, 243, 208);
-  doc.text('SINAL ENTRADA (50%):', margin + 6, finalY + 15);
-  doc.setFontSize(12);
-  doc.setTextColor(255, 255, 255);
-  doc.text(formatCurrencyBRL(sinal50Final), margin + 6, finalY + 22.5);
+  doc.setDrawColor(51, 65, 85);
+  doc.setLineWidth(0.3);
+  doc.line(margin + 4, finalY + 10.5, margin + pixBoxW - 4, finalY + 10.5);
 
-  // Sub-box Saldo 50%
-  doc.setFillColor(30, 41, 59);
-  doc.roundedRect(margin + 55.5, finalY + 9.5, 48.5, 16, 1.5, 1.5, 'F');
-  doc.setFontSize(8);
-  doc.setTextColor(148, 163, 184);
-  doc.text('SALDO ENTREGA (50%):', margin + 57.5, finalY + 15);
-  doc.setFontSize(12);
-  doc.setTextColor(248, 250, 252);
-  doc.text(formatCurrencyBRL(restante50Final), margin + 57.5, finalY + 22.5);
-
-  // Chave Pix e Favorecido
+  // Chave Pix
   doc.setFontSize(9.5);
   doc.setTextColor(203, 213, 225);
   doc.setFont('helvetica', 'normal');
-  doc.text(`Chave Pix (${workshop.tipoChavePix}):`, margin + 4, finalY + 32);
+  doc.text(`Chave Pix (${workshop.tipoChavePix}):`, margin + 4, finalY + 18.5);
   doc.setFont('helvetica', 'bold');
-  doc.setFontSize(10);
+  doc.setFontSize(10.5);
   doc.setTextColor(250, 204, 21);
-  doc.text(workshop.chavePix || 'Não cadastrada', margin + pixBoxW - 4, finalY + 32, { align: 'right' });
+  doc.text(workshop.chavePix || 'Não cadastrada', margin + pixBoxW - 4, finalY + 18.5, { align: 'right' });
 
+  // Favorecido
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(9.5);
   doc.setTextColor(203, 213, 225);
-  doc.text('Favorecido / Titular:', margin + 4, finalY + 38.5);
+  doc.text('Favorecido / Titular:', margin + 4, finalY + 26.5);
   doc.setFont('helvetica', 'bold');
   doc.setTextColor(255, 255, 255);
-  doc.text(workshop.titularPix || workshop.nomeOficina, margin + pixBoxW - 4, finalY + 38.5, { align: 'right' });
+  doc.text(workshop.titularPix || workshop.nomeOficina, margin + pixBoxW - 4, finalY + 26.5, { align: 'right' });
 
   doc.setFont('helvetica', 'normal');
-  doc.setFontSize(7.8);
+  doc.setFontSize(8);
   doc.setTextColor(148, 163, 184);
-  doc.text('* Execução iniciada mediante confirmação do sinal de 50%.', margin + 4, finalY + 46);
+  doc.text('* Envie o comprovante via WhatsApp após a transferência.', margin + 4, finalY + 37.5);
 
-  // Caixa Direita: Resumo de Valores
+  // Caixa Direita: Resumo de Valores e Valor Total em Destaque
   doc.setFillColor(248, 250, 252);
   doc.setDrawColor(203, 213, 225);
   doc.roundedRect(totalBoxX, finalY, totalBoxW, boxHeight, 2, 2, 'FD');
@@ -420,34 +405,35 @@ export async function generateQuotePdf(
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(9.5);
   doc.setTextColor(71, 85, 105);
-  doc.text('Total Serviços:', totalBoxX + 4, finalY + 8);
+  doc.text('Total Serviços:', totalBoxX + 4, finalY + 7.5);
   doc.setFont('helvetica', 'bold');
   doc.setTextColor(15, 23, 42);
-  doc.text(formatCurrencyBRL(totalServicosExibido), totalBoxX + totalBoxW - 4, finalY + 8, { align: 'right' });
+  doc.text(formatCurrencyBRL(totalServicosExibido), totalBoxX + totalBoxW - 4, finalY + 7.5, { align: 'right' });
 
   if (quote.desconto > 0) {
     doc.setFont('helvetica', 'bold');
     doc.setTextColor(5, 150, 105);
-    doc.text('Desconto:', totalBoxX + 4, finalY + 14.5);
-    doc.text(`-${formatCurrencyBRL(quote.desconto)}`, totalBoxX + totalBoxW - 4, finalY + 14.5, { align: 'right' });
+    doc.text('Desconto:', totalBoxX + 4, finalY + 13.5);
+    doc.text(`-${formatCurrencyBRL(quote.desconto)}`, totalBoxX + totalBoxW - 4, finalY + 13.5, { align: 'right' });
   }
 
   doc.setDrawColor(15, 23, 42);
   doc.setLineWidth(0.6);
-  doc.line(totalBoxX + 4, finalY + 19, totalBoxX + totalBoxW - 4, finalY + 19);
+  doc.line(totalBoxX + 4, finalY + 17.5, totalBoxX + totalBoxW - 4, finalY + 17.5);
 
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(10);
   doc.setTextColor(15, 23, 42);
-  doc.text('VALOR TOTAL:', totalBoxX + 4, finalY + 26.5);
-  doc.setFontSize(13.5);
-  doc.text(formatCurrencyBRL(valorTotalFinal), totalBoxX + totalBoxW - 4, finalY + 26.5, { align: 'right' });
+  doc.text('VALOR TOTAL:', totalBoxX + 4, finalY + 25);
+  doc.setFontSize(14);
+  doc.setTextColor(5, 150, 105);
+  doc.text(formatCurrencyBRL(valorTotalFinal), totalBoxX + totalBoxW - 4, finalY + 25, { align: 'right' });
 
   doc.setFont('helvetica', 'normal');
-  doc.setFontSize(8.5);
+  doc.setFontSize(8.2);
   doc.setTextColor(51, 65, 85);
   const garantiaResumo = doc.splitTextToSize(`Garantia: ${workshop.textoGarantia || '12 meses'}`, totalBoxW - 8);
-  doc.text(garantiaResumo.slice(0, 3), totalBoxX + 4, finalY + 34);
+  doc.text(garantiaResumo.slice(0, 2), totalBoxX + 4, finalY + 32.5);
 
   // Observações Gerais e Assinaturas
   let signY = finalY + boxHeight + 6;

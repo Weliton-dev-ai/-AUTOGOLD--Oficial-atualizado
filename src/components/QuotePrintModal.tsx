@@ -979,68 +979,41 @@ export const QuotePrintModal: React.FC<QuotePrintModalProps> = ({
                       style={{ color: '#facc15' }}
                     >
                       <ShieldCheck className="w-3.5 h-3.5 text-yellow-400 shrink-0" />
-                      Condição de Entrada: Sinal de 50% no Pix
+                     {/* Esquerda: Dados para Pagamento via Pix (58%) */}
+                <div
+                  className="p-3 rounded-xl space-y-2 flex flex-col justify-between"
+                  style={{
+                    width: '58%',
+                    boxSizing: 'border-box',
+                    backgroundColor: '#0f172a',
+                    color: '#ffffff',
+                    border: '1px solid #1e293b',
+                    pageBreakInside: 'avoid',
+                    breakInside: 'avoid',
+                  }}
+                >
+                  <div
+                    className="flex items-center justify-between pb-1.5"
+                    style={{ borderBottom: '1px solid #334155' }}
+                  >
+                    <span
+                      className="font-bold text-xs uppercase flex items-center gap-1.5"
+                      style={{ color: '#facc15' }}
+                    >
+                      <ShieldCheck className="w-3.5 h-3.5 text-yellow-400 shrink-0" />
+                      Dados para Pagamento via Pix
                     </span>
                     <span
                       className="text-[9.5px] px-2 py-0.5 rounded font-semibold"
                       style={{ backgroundColor: '#1e293b', color: '#94a3b8' }}
                     >
-                      Reserva & Início
+                      Transferência Instantânea
                     </span>
-                  </div>
-
-                  {/* Valores Divididos (50% Entrada e 50% Entrega) */}
-                  <div className="flex justify-between gap-2">
-                    <div
-                      className="p-2 rounded-xl"
-                      style={{
-                        width: 'calc(50% - 4px)',
-                        boxSizing: 'border-box',
-                        backgroundColor: '#022c22',
-                        border: '1px solid #059669',
-                      }}
-                    >
-                      <span
-                        className="block text-[9.5px] uppercase font-bold"
-                        style={{ color: '#6ee7b7' }}
-                      >
-                        Sinal de Entrada (50%):
-                      </span>
-                      <span
-                        className="text-base font-black block mt-0.5 tabular-nums"
-                        style={{ color: '#34d399' }}
-                      >
-                        {formatCurrencyBRL(sinal50Final)}
-                      </span>
-                    </div>
-
-                    <div
-                      className="p-2 rounded-xl"
-                      style={{
-                        width: 'calc(50% - 4px)',
-                        boxSizing: 'border-box',
-                        backgroundColor: '#1e293b',
-                        border: '1px solid #334155',
-                      }}
-                    >
-                      <span
-                        className="block text-[9.5px] uppercase font-bold"
-                        style={{ color: '#94a3b8' }}
-                      >
-                        Saldo na Entrega (50%):
-                      </span>
-                      <span
-                        className="text-base font-bold block mt-0.5 tabular-nums"
-                        style={{ color: '#f8fafc' }}
-                      >
-                        {formatCurrencyBRL(restante50Final)}
-                      </span>
-                    </div>
                   </div>
 
                   {/* Dados do Pix em Destaque: Chave e Favorecido */}
                   <div
-                    className="p-2 rounded-xl space-y-1"
+                    className="p-2.5 rounded-xl space-y-1.5"
                     style={{
                       backgroundColor: '#020617',
                       border: '1px solid #334155',
@@ -1073,7 +1046,7 @@ export const QuotePrintModal: React.FC<QuotePrintModalProps> = ({
                       </div>
                     </div>
                     <div
-                      className="flex items-center justify-between gap-1 text-[10.5px] pt-0.5"
+                      className="flex items-center justify-between gap-1 text-[10.5px] pt-1"
                       style={{ borderTop: '1px solid #1e293b' }}
                     >
                       <span style={{ color: '#94a3b8' }}>Favorecido / Titular:</span>
@@ -1083,11 +1056,10 @@ export const QuotePrintModal: React.FC<QuotePrintModalProps> = ({
                     </div>
                   </div>
 
-                  <p className="text-[9px] leading-tight" style={{ color: '#94a3b8' }}>
-                    * O agendamento e a execução dos serviços iniciam-se mediante a confirmação do sinal de 50%.
+                  <p className="text-[9.5px] leading-tight" style={{ color: '#94a3b8' }}>
+                    * Após realizar o pagamento via Pix, envie o comprovante pelo WhatsApp da oficina.
                   </p>
                 </div>
-
                 {/* Direita: Totalizador (40%) */}
                 <div
                   className="p-3 rounded-xl space-y-1.5 text-xs flex flex-col justify-between"
