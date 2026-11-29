@@ -231,14 +231,19 @@ export const QuotePrintModal: React.FC<QuotePrintModalProps> = ({
   const restante50Final = Math.round((valorTotalFinal - sinal50Final) * 100) / 100;
 
   // Download direto do arquivo .PDF
+ // Download direto do arquivo .PDF
   const handleDownloadPdf = async () => {
     setIsGeneratingPdf(true);
-    setFeedbackMsg({ type: 'info', text: 'Gerando arquivo PDF em alta definição...' });
-    await new Promise((resolve) => setTimeout(resolve, 120));
+    setFeedbackMsg({ type: 'info', text: 'Gerando arquivo PDF vetorial A4...' });
+    await new Promise((resolve) => setTimeout(resolve, 60));
 
     try {
       const filename = `Orcamento_${quote.numero}_${quote.cliente.nome.replace(/[^a-zA-Z0-9]/g, '_')}.pdf`;
-      await downloadQuotePdf('printable-quote-content', filename);
+      await downloadQuotePdf(quote, workshop, filename, {
+        photosList,
+        photoLayout,
+        photoFit,
+      });
       setFeedbackMsg({ type: 'success', text: 'PDF baixado com sucesso no seu dispositivo!' });
       setTimeout(() => setFeedbackMsg(null), 4000);
     } catch (error) {
@@ -254,17 +259,23 @@ export const QuotePrintModal: React.FC<QuotePrintModalProps> = ({
   const handleSendWhatsAppWithPdf = async () => {
     setIsGeneratingPdf(true);
     setFeedbackMsg({ type: 'info', text: 'Gerando PDF e preparando envio no WhatsApp...' });
-    await new Promise((resolve) => setTimeout(resolve, 120));
+    await new Promise((resolve) => setTimeout(resolve, 60));
 
     try {
       const filename = `Orcamento_${quote.numero}.pdf`;
       const textMessage = generateWhatsAppMessage(quote, workshop);
 
       const result = await sharePdfOrWhatsApp(
-        'printable-quote-content',
+        quote,
+        workshop,
         filename,
         quote.cliente.telefone,
-        textMessage
+        textMessage,
+        {
+          photosList,
+          photoLayout,
+          photoFit,
+        }
       );
 
       if (result.method === 'share') {
@@ -278,7 +289,6 @@ export const QuotePrintModal: React.FC<QuotePrintModalProps> = ({
       setTimeout(() => setFeedbackMsg(null), 6000);
     } catch (error) {
       console.error('Erro ao gerar/enviar PDF:', error);
-      // Fallback padrão: abrir WhatsApp com texto
       handleSendWhatsAppTextOnly();
       setFeedbackMsg({ type: 'info', text: 'WhatsApp aberto com a mensagem formatada.' });
       setTimeout(() => setFeedbackMsg(null), 4000);
