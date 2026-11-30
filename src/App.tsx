@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { 
   Header, 
   NavigationTab 
@@ -26,6 +26,14 @@ import {
   saveUserQuotes, 
   saveUserWorkshopProfile 
 } from './utils/storage';
+import {
+  fetchCloudQuotes,
+  upsertCloudQuote,
+  syncAllLocalQuotesToCloud,
+  deleteCloudQuote,
+  fetchCloudWorkshopProfile,
+  upsertCloudWorkshopProfile,
+} from './utils/supabaseSync';
 import { DEFAULT_WORKSHOP_PROFILE } from './data/defaultData';
 
 export default function App() {
@@ -48,19 +56,71 @@ export default function App() {
   const [editingQuote, setEditingQuote] = useState<Quote | null>(null);
   const [printingQuote, setPrintingQuote] = useState<Quote | null>(null);
 
-  // Sync state when user logs in or switches account
-  useEffect(() => {
-    if (currentUser) {
-      const email = currentUser.email;
-      const userProfile = getUserWorkshopProfile(email);
-      const userMats = getUserMaterials(email);
-      const userQts = getUserQuotes(email);
+  // Cloud sync status
+  const [syncStatus, setSyncStatus] = useState<'syncing' | 'online' | 'offline'>('syncing');
 
-      setWorkshop(userProfile);
-      setMaterials(userMats);
-      setQuotes(userQts);
+  // Função reutilizável de sincronização com a nuvem
+  const syncWithCloud = useCallback(async () => {
+    if (!currentUser) return;
+    const email = currentUser.email;
+    const localQuotes = getUserQuotes(email);
+    const localProfile = getUserWorkshopProfile(email);
+
+    setSyncStatus('syncing');
+
+    const cloudQuotes = await fetchCloudQuotes();
+    if (cloudQuotes !== null) {
+      const cloudMap = new Map<string, Quote>();
+      cloudQuotes.forEach((q) => cloudMap.set(q.id, q));
+
+      // Se existir algum orçamento salvo localmente que ainda não subiu para a nuvem, envia agora
+      const unsyncedLocal = localQuotes.filter((lq) => !cloudMap.has(lq.id));
+      if (unsyncedLocal.length > 0) {
+        unsyncedLocal.forEach((uq) => cloudMap.set(uq.id, uq));
+        await syncAllLocalQuotesToCloud(unsyncedLocal);
+      }
+
+      const mergedQuotes = Array.from(cloudMap.values()).sort(
+        (a, b) => new Date(b.dataCriacao).getTime() - new Date(a.dataCriacao).getTime()
+      );
+
+      setQuotes(mergedQuotes);
+      saveUserQuotes(email, mergedQuotes);
+      setSyncStatus('online');
+    } else {
+      setSyncStatus('offline');
+    }
+
+    const cloudProfile = await fetchCloudWorkshopProfile();
+    if (cloudProfile) {
+      setWorkshop(cloudProfile);
+      saveUserWorkshopProfile(email, cloudProfile);
+    } else if (localProfile && localProfile.chavePix) {
+      await upsertCloudWorkshopProfile(localProfile);
     }
   }, [currentUser]);
+
+  // Carrega dados locais imediatamente, sincroniza com a nuvem e mantém atualizado
+  useEffect(() => {
+    if (!currentUser) return;
+
+    const email = currentUser.email;
+    setWorkshop(getUserWorkshopProfile(email));
+    setMaterials(getUserMaterials(email));
+    setQuotes(getUserQuotes(email));
+
+    syncWithCloud();
+
+    // Atualiza automaticamente a cada 15 segundos e ao voltar para a aba/app
+    const interval = window.setInterval(syncWithCloud, 15000);
+    const handleFocus = () => syncWithCloud();
+    window.addEventListener('focus', handleFocus);
+
+    return () => {
+      window.clearInterval(interval);
+      window.removeEventListener('focus', handleFocus);
+    };
+  }, [currentUser, syncWithCloud]);
 
   // Handle Login & Activation success
   const handleLoginSuccess = (user: UserAccount) => {
@@ -76,7 +136,7 @@ export default function App() {
   };
 
   // Handle Save / Update Quote
-  const handleSaveQuote = (quote: Quote, navigateToList: boolean = false) => {
+  const handleSaveQuote = async (quote: Quote, navigateToList: boolean = false) => {
     const userEmail = currentUser?.email || 'admin@fleetautopro.com.br';
     
     const existingIndex = quotes.findIndex((q) => q.id === quote.id);
@@ -96,6 +156,10 @@ export default function App() {
     if (navigateToList) {
       setActiveTab('orcamentos_salvos');
     }
+
+    setSyncStatus('syncing');
+    const ok = await upsertCloudQuote(quote);
+    setSyncStatus(ok ? 'online' : 'offline');
   };
 
   // Handle Edit Quote
@@ -105,31 +169,49 @@ export default function App() {
   };
 
   // Handle Delete Quote
-  const handleDeleteQuote = (id: string) => {
+  const handleDeleteQuote = async (id: string) => {
     if (!currentUser) return;
     const updatedQuotes = quotes.filter((q) => q.id !== id);
     setQuotes(updatedQuotes);
     saveUserQuotes(currentUser.email, updatedQuotes);
+
+    setSyncStatus('syncing');
+    const ok = await deleteCloudQuote(id);
+    setSyncStatus(ok ? 'online' : 'offline');
   };
 
   // Handle Update Quote Status
-  const handleUpdateStatus = (id: string, newStatus: QuoteStatus) => {
+  const handleUpdateStatus = async (id: string, newStatus: QuoteStatus) => {
     if (!currentUser) return;
+    let changedQuote: Quote | null = null;
+
     const updatedQuotes = quotes.map((q) => {
       if (q.id === id) {
-        return { ...q, status: newStatus };
+        changedQuote = { ...q, status: newStatus };
+        return changedQuote;
       }
       return q;
     });
+
     setQuotes(updatedQuotes);
     saveUserQuotes(currentUser.email, updatedQuotes);
+
+    if (changedQuote) {
+      setSyncStatus('syncing');
+      const ok = await upsertCloudQuote(changedQuote);
+      setSyncStatus(ok ? 'online' : 'offline');
+    }
   };
 
   // Handle Save Workshop Profile
-  const handleSaveWorkshopProfile = (newProfile: WorkshopProfile) => {
+  const handleSaveWorkshopProfile = async (newProfile: WorkshopProfile) => {
     if (!currentUser) return;
     setWorkshop(newProfile);
     saveUserWorkshopProfile(currentUser.email, newProfile);
+
+    setSyncStatus('syncing');
+    const ok = await upsertCloudWorkshopProfile(newProfile);
+    setSyncStatus(ok ? 'online' : 'offline');
   };
 
   // Handle Save Materials Table
@@ -166,6 +248,37 @@ export default function App() {
             savedQuotesCount={quotes.length}
             onLogout={handleLogout}
           />
+
+          {/* Barra de Status da Nuvem (Sincronização entre Gestores) */}
+          <div className="bg-[#0F172A] border-b border-[#1E3349] px-4 py-1.5">
+            <div className="max-w-7xl mx-auto flex items-center justify-between text-[11px]">
+              <div className="flex items-center gap-2">
+                <span
+                  className={`w-2 h-2 rounded-full ${
+                    syncStatus === 'online'
+                      ? 'bg-emerald-400'
+                      : syncStatus === 'syncing'
+                      ? 'bg-amber-400 animate-pulse'
+                      : 'bg-red-400'
+                  }`}
+                />
+                <span className="text-slate-300 font-medium">
+                  {syncStatus === 'online'
+                    ? 'Nuvem conectada • Orçamentos sincronizados entre aparelhos'
+                    : syncStatus === 'syncing'
+                    ? 'Sincronizando dados com a nuvem...'
+                    : 'Sem conexão com a nuvem (verifique a internet ou tabelas do Supabase)'}
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={syncWithCloud}
+                className="text-blue-400 hover:text-blue-300 font-bold underline cursor-pointer"
+              >
+                Atualizar agora
+              </button>
+            </div>
+          </div>
 
           {/* Main Viewport Container */}
           <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 pt-6">
