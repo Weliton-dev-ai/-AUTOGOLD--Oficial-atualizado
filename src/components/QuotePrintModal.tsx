@@ -957,29 +957,7 @@ export const QuotePrintModal: React.FC<QuotePrintModalProps> = ({
                 className="flex justify-between gap-3.5 items-stretch print-avoid-break"
                 style={{ width: '100%', pageBreakInside: 'avoid', breakInside: 'avoid' }}
               >
-                {/* Esquerda: Caixa de Entrada 50% via Pix (58%) */}
-                <div
-                  className="p-3 rounded-xl space-y-1.5 flex flex-col justify-between"
-                  style={{
-                    width: '58%',
-                    boxSizing: 'border-box',
-                    backgroundColor: '#0f172a',
-                    color: '#ffffff',
-                    border: '1px solid #1e293b',
-                    pageBreakInside: 'avoid',
-                    breakInside: 'avoid',
-                  }}
-                >
-                  <div
-                    className="flex items-center justify-between pb-1"
-                    style={{ borderBottom: '1px solid #334155' }}
-                  >
-                    <span
-                      className="font-bold text-xs uppercase flex items-center gap-1.5"
-                      style={{ color: '#facc15' }}
-                    >
-                      <ShieldCheck className="w-3.5 h-3.5 text-yellow-400 shrink-0" />
-                     {/* Esquerda: Dados para Pagamento via Pix (58%) */}
+                {/* Esquerda: Dados para Pagamento via Pix (58%) */}
                 <div
                   className="p-3 rounded-xl space-y-2 flex flex-col justify-between"
                   style={{
