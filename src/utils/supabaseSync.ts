@@ -1,10 +1,12 @@
 import { Quote, WorkshopProfile } from '../types';
 
 const SUPABASE_URL = 'https://fvawliuegvzvypuymjtw.supabase.co';
-const SUPABASE_KEY = 'sb_publishable_MO6-MzbwGITIC4pi2SgQSQ_o4NtQ1th';
+const SUPABASE_ANON_KEY =
+  'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZ2YXdpdWVndnp5dnB1eWp3dGp3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU5OTgxMjQsImV4cCI6MjExMTU3NDEyNH0.5lTFei1tNCRQKKixOsldR4ORNq_OsqLgYK5o6pGtMcQ';
 
 const headers: Record<string, string> = {
-  apikey: SUPABASE_KEY,
+  apikey: SUPABASE_ANON_KEY,
+  Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
   'Content-Type': 'application/json',
   Prefer: 'resolution=merge-duplicates,return=representation',
 };
