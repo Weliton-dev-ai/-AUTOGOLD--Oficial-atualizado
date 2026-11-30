@@ -708,7 +708,7 @@ export const PolishingQuoteTab: React.FC<PolishingQuoteTabProps> = ({
         onChangeChecklist={setChecklist}
       />
 
-      {/* Resumo Financeiro & Condição Pix 50% */}
+      {/* Resumo Financeiro & Pagamento via Pix */}
       <div className="bg-gradient-to-br from-[#121E2B] to-[#0A0A0C] border border-[#1E3349] rounded-2xl p-6 shadow-2xl space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#1E3349] pb-4">
           <div>
@@ -748,38 +748,22 @@ export const PolishingQuoteTab: React.FC<PolishingQuoteTabProps> = ({
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
-          
-          {/* Caixa do Sinal 50% (7 colunas) */}
+          {/* Dados para Pagamento via Pix (7 colunas) */}
           <div className="md:col-span-7 bg-[#0E1722] border border-blue-500/30 rounded-2xl p-5 space-y-3">
             <div className="flex items-center justify-between border-b border-[#1E3349] pb-2">
               <span className="font-bold text-xs uppercase tracking-wider text-yellow-400 flex items-center gap-1.5">
                 <ShieldCheck className="w-4 h-4 text-yellow-400" />
-                Sinal Obrigatório de 50% via Pix (Agendamento da Vaga)
+                Dados para Pagamento via Pix
               </span>
             </div>
 
-            <div className="flex items-center justify-between">
-              <div>
-                <span className="text-xs text-slate-400 block">Sinal de Entrada (50%):</span>
-                <span className="text-2xl font-black text-emerald-400">
-                  {formatCurrencyBRL(sinal50)}
-                </span>
-              </div>
-              <div className="text-right">
-                <span className="text-xs text-slate-400 block">Saldo na Entrega do Veículo:</span>
-                <span className="text-lg font-bold text-slate-200">
-                  {formatCurrencyBRL(saldoEntrega50)}
-                </span>
-              </div>
-            </div>
-
-            <div className="p-3 bg-[#121E2B] rounded-xl text-xs space-y-1">
+            <div className="p-3 bg-[#121E2B] rounded-xl text-xs space-y-1.5">
               <p className="text-slate-400">
                 Chave Pix ({workshop.tipoChavePix.toUpperCase()}):{' '}
                 <strong className="text-yellow-400 font-mono select-all">{workshop.chavePix}</strong>
               </p>
               <p className="text-[11px] text-slate-400">
-                Favorecido: <strong>{workshop.titularPix}</strong>
+                Favorecido: <strong className="text-slate-200">{workshop.titularPix}</strong>
               </p>
             </div>
           </div>
@@ -812,7 +796,6 @@ export const PolishingQuoteTab: React.FC<PolishingQuoteTabProps> = ({
               </span>
             </div>
           </div>
-
         </div>
 
         {/* Mensagem de Erro ou Sucesso */}
@@ -828,7 +811,6 @@ export const PolishingQuoteTab: React.FC<PolishingQuoteTabProps> = ({
             Orçamento de Polimento salvo com sucesso nos Orçamentos Salvos!
           </div>
         )}
-
         {/* Barra de Ações Rápidas */}
         <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-[#1E3349]">
           <div className="flex items-center gap-2">

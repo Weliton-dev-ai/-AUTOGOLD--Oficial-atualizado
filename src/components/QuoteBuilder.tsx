@@ -1063,7 +1063,7 @@ export const QuoteBuilder: React.FC<QuoteBuilderProps> = ({
         {/* RIGHT COLUMN: Financial Summary, Signal 50%, Actions (5 cols) */}
         <div className="lg:col-span-5 space-y-6">
           
-          {/* Main Financial Card */}
+         {/* Main Financial Card */}
           <div className="bg-[#121E2B] border border-[#1E3349] rounded-2xl p-5 shadow-2xl space-y-5 sticky top-24">
             <div className="flex items-center justify-between border-b border-[#1E3349] pb-3">
               <div className="flex items-center gap-2 text-blue-400 font-bold text-sm uppercase tracking-wider">
@@ -1072,7 +1072,7 @@ export const QuoteBuilder: React.FC<QuoteBuilderProps> = ({
               </div>
               <div className="flex items-center gap-1 text-[11px] text-emerald-400 font-bold bg-emerald-950/80 px-2.5 py-0.5 rounded-full border border-emerald-500/30">
                 <Sparkles className="w-3 h-3" />
-                <span>Sinal 50% Pix</span>
+                <span>Pagamento via Pix</span>
               </div>
             </div>
 
@@ -1162,27 +1162,6 @@ export const QuoteBuilder: React.FC<QuoteBuilderProps> = ({
                 <span className="text-2xl font-black text-white tracking-tight">
                   {formatCurrencyBRL(totals.valorTotal)}
                 </span>
-              </div>
-
-              {/* 50% Signal Condition Breakdown */}
-              <div className="grid grid-cols-2 gap-2 pt-2 border-t border-blue-500/30 text-xs">
-                <div className="p-2.5 rounded-lg bg-emerald-950/80 border border-emerald-500/40">
-                  <span className="block text-[10px] font-bold text-emerald-300 uppercase">
-                    Sinal 50% (Entrada)
-                  </span>
-                  <span className="text-sm font-black text-emerald-100">
-                    {formatCurrencyBRL(totals.valorSinal50)}
-                  </span>
-                </div>
-
-                <div className="p-2.5 rounded-lg bg-[#0A0A0C]/90 border border-slate-700">
-                  <span className="block text-[10px] font-bold text-slate-400 uppercase">
-                    Saldo Restante (Entrega)
-                  </span>
-                  <span className="text-sm font-bold text-slate-200">
-                    {formatCurrencyBRL(totals.valorRestante50)}
-                  </span>
-                </div>
               </div>
 
               {/* Chave Pix Quick Reference */}

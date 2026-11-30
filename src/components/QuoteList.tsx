@@ -68,7 +68,7 @@ export const QuoteList: React.FC<QuoteListProps> = ({
     switch (status) {
       case 'aprovado':
         return {
-          label: 'Aprovado (Sinal 50% Confirmado)',
+         label: 'Aprovado (Confirmado)',
           cls: 'bg-emerald-950/80 text-emerald-300 border-emerald-500/40',
         };
       case 'em_servico':
@@ -89,7 +89,7 @@ export const QuoteList: React.FC<QuoteListProps> = ({
       case 'pendente':
       default:
         return {
-          label: 'Aguardando Sinal / Aprovação',
+          label: 'Aguardando Aprovação',
           cls: 'bg-amber-950/80 text-amber-300 border-amber-500/40',
         };
     }
@@ -113,13 +113,17 @@ export const QuoteList: React.FC<QuoteListProps> = ({
 
         <div className="bg-[#121E2B] border border-[#1E3349] rounded-2xl p-4 shadow-xl">
           <span className="text-xs font-semibold uppercase text-slate-400 block mb-1">
-            Sinais 50% Previstos (Pix)
+            Volume Aprovado (Confirmado)
           </span>
           <div className="text-2xl font-black text-emerald-400">
-            {formatCurrencyBRL(totalSinal50)}
+            {formatCurrencyBRL(
+              quotes
+                .filter((q) => ['aprovado', 'em_servico', 'finalizado'].includes(q.status))
+                .reduce((acc, q) => acc + (q.valorTotal || 0), 0)
+            )}
           </div>
           <span className="text-[11px] text-emerald-500 font-medium">
-            Entrada mínima para início de serviços
+            Soma total dos serviços aprovados
           </span>
         </div>
 
@@ -242,8 +246,8 @@ export const QuoteList: React.FC<QuoteListProps> = ({
                       onChange={(e) => onUpdateStatus(quote.id, e.target.value as QuoteStatus)}
                       className={`px-2.5 py-1 rounded-lg text-xs font-bold border focus:outline-none cursor-pointer ${statusInfo.cls}`}
                     >
-                      <option value="pendente">Pendente (Aguardando Sinal)</option>
-                      <option value="aprovado">Aprovado (Sinal 50% Pago)</option>
+                      <option value="pendente">Pendente (Aguardando Aprovação)</option>
+                      <option value="aprovado">Aprovado (Confirmado)</option>
                       <option value="em_servico">Em Serviço (Oficina)</option>
                       <option value="finalizado">Finalizado (Pronto)</option>
                       <option value="cancelado">Cancelado</option>
